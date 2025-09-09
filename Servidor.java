@@ -1,10 +1,4 @@
-
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.io.RandomAccessFile;
+import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 
@@ -18,51 +12,104 @@ public class Servidor {
         PrintWriter escritor = new PrintWriter(cliente.getOutputStream(), true);
         BufferedReader lector = new BufferedReader(new InputStreamReader(cliente.getInputStream()));
 
-        while (true) {
-            int intentos = 3;
-            int numerito = (int) (Math.random() * 10);
-            boolean acertado = false;
+        boolean sesion = false;
 
-            escritor.println("==== Adivina El Numero ====");
-            escritor.println("He pensado un numero del 0 al 9. ¡Adivina!");
+        escritor.println("Iniciar Sesion?(si/no)");
+        String opcion = lector.readLine().toLowerCase();
 
-            while (intentos > 0) {
-                escritor.println("Te quedan " + intentos + " intentos. Ingresa un numero:");
-                String linea = lector.readLine();
-                if (linea == null) {
-                    break; 
+        if (opcion.equals("si")) {
+            escritor.println("Ingresa tu user: ");
+            String user = lector.readLine();
+            escritor.println("Ingresa tu password: ");
+            String psw = lector.readLine();
+
+            try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "r")) {
+                String lineaBase;
+                while ((lineaBase = x.readLine()) != null) {
+                    String[] partes = lineaBase.split(",");
+                    if (partes.length == 2) {
+                        String archivoUser = partes[0].trim();
+                        String archivoPsw = partes[1].trim();
+
+                        if (archivoUser.equals(user) && archivoPsw.equals(psw)) {
+                            sesion = true;
+                            escritor.println("Sesion iniciada!");
+                            break;
+                        }
+                    }
                 }
-                int entrada;
-                try {
-                    entrada = Integer.parseInt(linea.trim());
-                } catch (NumberFormatException e) {
-                    escritor.println("ERROR: no es un numero valido");
-                    continue; 
+            }
+
+            if (!sesion) {
+                escritor.println("No se encontró coincidencia de usuario/contraseña");
+            }
+
+        } else if (opcion.equals("no")) {
+            // registrarse
+            escritor.println("Registrate");
+            escritor.println("Ingresa tu user: ");
+            String user = lector.readLine();
+            escritor.println("Ingresa tu password: ");
+            String psw = lector.readLine();
+
+            try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "rw")) {
+                x.seek(x.length());
+                x.writeBytes(user.trim() + "," + psw.trim() + "\n");
+            }
+            escritor.println("Usuario registrado con exito.");
+        } else {
+            escritor.println("Opcion no valida");
+        }
+
+        // Si inició sesión, lanzamos el juego
+        if (sesion) {
+            while (true) {
+                int intentos = 3;
+                int numerito = (int) (Math.random() * 10);
+                boolean acertado = false;
+
+                escritor.println("==== Adivina El Numero ====");
+                escritor.println("He pensado un numero del 0 al 9. Adivina!");
+
+                while (intentos > 0) {
+                    escritor.println("Te quedan " + intentos + " intentos. Ingresa un numero:");
+                    String linea = lector.readLine();
+                    if (linea == null) {
+                        break; 
+                    }
+                    int entrada;
+                    try {
+                        entrada = Integer.parseInt(linea.trim());
+                    } catch (NumberFormatException e) {
+                        escritor.println("ERROR: no es un numero valido");
+                        continue; 
+                    }
+
+                    if (entrada > numerito) {
+                        escritor.println("El numero es menor");
+                    } else if (entrada < numerito) {
+                        escritor.println("El numero es mayor");
+                    } else {
+                        escritor.println("Acertaste!");
+                        acertado = true;
+                        break;
+                    }
+                    intentos--;
                 }
 
-                if (entrada > numerito) {
-                    escritor.println("El numero es menor");
-                } else if (entrada < numerito) {
-                    escritor.println("El numero es mayor");
-                } else {
-                    escritor.println("¡Acertaste!");
-                    acertado = true;
+                if (!acertado) {
+                    escritor.println("No acertaste, el numero era: " + numerito);
+                }
+                escritor.println("Quieres jugar otra vez? (si/no)");
+
+                String seguir = lector.readLine();
+                if (seguir == null || seguir.equalsIgnoreCase("no")) {
+                    escritor.println("Gracias por jugar mi juego. ¡Adios!");
                     break;
                 }
-
-                intentos--;
             }
-
-            if (!acertado) {
-                escritor.println("No acertaste, el numero era: " + numerito);
-            }
-            escritor.println("¿Quieres jugar otra vez? (si/no)");
-
-            String seguir = lector.readLine();
-            if (seguir == null || seguir.equalsIgnoreCase("no")) {
-                escritor.println("thank u for playing my game!");
-                break;
-            }
+        } else {
+            escritor.println("Sesion no iniciada!");
         }
 
         cliente.close();
