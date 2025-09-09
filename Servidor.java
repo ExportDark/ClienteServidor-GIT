@@ -57,11 +57,10 @@ public class Servidor {
                 x.writeBytes(user.trim() + "," + psw.trim() + "\n");
             }
             escritor.println("Usuario registrado con exito.");
+            sesion=true;
         } else {
             escritor.println("Opcion no valida");
         }
-
-        // Si inició sesión, lanzamos el juego
         if (sesion) {
             while (true) {
                 int intentos = 3;
