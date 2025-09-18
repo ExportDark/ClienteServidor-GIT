@@ -16,6 +16,7 @@ public class Cliente {
             if (lineaServidor.toLowerCase().contains("ingresa")
                     || lineaServidor.toLowerCase().contains("salir")
                     || lineaServidor.toLowerCase().contains("3.cancelar")
+                    || lineaServidor.toLowerCase().contains("(si/no)")
                     || lineaServidor.toLowerCase().contains("cerrar")) {
 
                 String entrada = teclado.readLine();
