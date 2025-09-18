@@ -3,6 +3,7 @@ import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.Random;
 
 public class Servidor {
 
@@ -16,8 +17,10 @@ public class Servidor {
 
         RandomAccessFile usersTxt = new RandomAccessFile(new File("usuarios.txt"), "rw");
         RandomAccessFile msgTxt = new RandomAccessFile(new File("mensajes.txt"), "rw");
-
+        RandomAccessFile amigosTxt = new RandomAccessFile(new File("amigos.txt"), "rw");
+        Random random = new Random();
         String usuarioActual = "noobmaster69";
+        String codigoAmigo = "ROCKETMAN";
         var salir = false;
         var app = true;
         String user;
@@ -44,11 +47,11 @@ public class Servidor {
                     while ((lineaBase = usersTxt.readLine()) != null && !log) {
                         String[] partes = lineaBase.split("_");
                         if (partes.length == 2) {
-                            String archivoUser = partes[0].trim();
-                            String archivoPsw = partes[1].trim();
-
+                            String archivoUser = partes[0];
+                            String archivoPsw = partes[1].split("#")[0];
                             if (archivoUser.equals(user) && archivoPsw.equals(psw)) {
                                 usuarioActual = archivoUser;
+                                codigoAmigo = lineaBase.split("#")[1];
                                 escritor.println("Sesion iniciada!\n");
                                 log = true;
                                 app = true;
@@ -69,8 +72,10 @@ public class Servidor {
                     psw = lector.readLine();
                     usuarioActual = user;
 
+                    int codigoContacto = random.nextInt(0x100000);
+                    codigoAmigo = String.format("%05X", codigoContacto);
                     usersTxt.seek(usersTxt.length());
-                    usersTxt.writeBytes(user.trim() + "_" + psw.trim() + "\n");
+                    usersTxt.writeBytes(user + "_" + psw + "#" + codigoAmigo + "\n");
                     escritor.println("Usuario registrado con exito.");
                     log = true;
                     app = true;
@@ -80,27 +85,52 @@ public class Servidor {
 
             }
             while (app && log) {
-                escritor.println("==Aplicacion de Mensajes===\n1.Listar Contactos\n2.Leer Mensajes\n3.Borrar Mensajes\n4.Enviar Mensaje\n5.Agregar Contacto\n6.Salir");
+                escritor.println("==Aplicacion de Mensajes===    #" + codigoAmigo + "\n1.Listar Amigos\n2.Leer Mensajes\n3.Borrar Mensajes\n4.Enviar Mensaje\n5.Agregar Contacto\n6.Salir");
                 int opcionApp = 0;
                 try {
                     opcionApp = Integer.valueOf(lector.readLine());
                 } catch (Exception e) {
-                    
+
                 }
                 String lineaBase;
                 switch (opcionApp) {
-                    case 1: //Listar Usuarios
+                    case 1: //Listar Amigos
+                        lineaBase = "";
+                        String codigosAmigos = "";
+                        amigosTxt.seek(0);
+                        while ((lineaBase = amigosTxt.readLine()) != null) {
+                            String[] partes = lineaBase.split("#");
+                            if (partes.length == 2) {
+                                //quitar al usuario actual de users
+                                if (codigoAmigo.equals(partes[0])) {
+                                    codigosAmigos += partes[1] + "#"; 
+                                }
+                            }
+                        }//escritor.println("lista de Amigos:(codigos)\n" + codigosAmigos);
+                        //traducir codigos a usernames
                         String Usuarios = "";
                         lineaBase = "";
                         usersTxt.seek(0);
                         while ((lineaBase = usersTxt.readLine()) != null) {
                             String[] partes = lineaBase.split("_");
+                            String[] codigoPartes = codigosAmigos.split("#");
+                                String archivoUser = partes[0];
+                                String archivoCodigo = partes[1].split("#")[1];
                             if (partes.length == 2) {
+                               for(String p:codigoPartes){
+                                   if (p.equals(archivoCodigo)) {
+                                       Usuarios += archivoUser + "\n"; //Usuario + psw
+                                   }
+                               }
                                 //quitar al usuario actual de users
-                                Usuarios += partes[0] + "\n"; //Usuario + psw
+
                             }
                         }
-                        escritor.println("lista de usuarios:\n" + Usuarios);
+                        if (!Usuarios.equals("")) {
+                            escritor.println("lista de amigos:\n" + Usuarios);
+                        }else{
+                            escritor.println("aun no tienes amigos :(\n");
+                        }
 
                         break;
 
@@ -185,8 +215,27 @@ public class Servidor {
 
                         break;
                     case 5:
-                        escritor.println("===Agregar Contacto===\nIngresa Usuario: ");
-                                                
+                        escritor.println("===Agregar Contacto===\nIngresa Codigo de Amigo: ");
+                        String codigoAgregar = lector.readLine();
+                        lineaBase = "";
+                        usersTxt.seek(0);
+                        boolean codigoAmigoEncontrado = false;
+                        while ((lineaBase = usersTxt.readLine()) != null) {
+                            String[] partes = lineaBase.split("#");
+                            if (partes.length == 2) {
+                                String archivoUser = partes[0].split("_")[0];
+                                String archivoCodigo = partes[1];
+                                if ( codigoAgregar.equals(archivoCodigo)) {
+                                    escritor.println("Se Agrego al Usuario: "+archivoUser+"\n");
+                                    amigosTxt.seek(amigosTxt.length());
+                                    amigosTxt.writeBytes(codigoAmigo+"#"+codigoAgregar+"\n");
+                                    codigoAmigoEncontrado = true;
+                                }
+                            }
+                        }
+                        if (!codigoAmigoEncontrado) {
+                            escritor.println("no se encontraron coincidencias con: "+codigoAgregar+" ...\n");
+                        }
                         break;
                     case 6:
                         escritor.println("Cerrando Sesion...\nHasta luego.\n");
@@ -200,138 +249,6 @@ public class Servidor {
             }
 
         }
-//            if (opcion.equals("si")) {
-//                while (true) {
-//                    escritor.println("Ingresa tu user: ");
-//                    String user = lector.readLine();
-//                    escritor.println("Ingresa tu password: ");
-//                    String psw = lector.readLine();
-//
-//                    //login
-//                    try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "r")) {
-//                        String lineaBase;
-//                        while ((lineaBase = x.readLine()) != null) {
-//                            String[] partes = lineaBase.split("_");
-//                            if (partes.length == 2) {
-//                                String archivoUser = partes[0].trim();
-//                                String archivoPsw = partes[1].split(",")[0];
-//
-//                                if (archivoUser.equals(user) && archivoPsw.equals(psw)) {
-//                                    sesion = true;
-//                                    usuarioActual = archivoUser;
-//                                    escritor.println("Sesion iniciada!\n");
-//                                    break;
-//                                }
-//                            }
-//                        }
-//                    }
-//
-//                }
-//
-//            } else if (opcion.equals("no")) {
-//                // registrarse
-//                escritor.println("Registrate");
-//                escritor.println("Ingresa tu user: ");
-//                String user = lector.readLine();
-//                escritor.println("Ingresa tu password: ");
-//                String psw = lector.readLine();
-//                usuarioActual = user;
-//                try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "rw")) {
-//                    x.seek(x.length());
-//                    x.writeBytes(user.trim() + "_" + psw.trim() + ",$" + "\n");
-//                }
-//                escritor.println("Usuario registrado con exito.");
-//                sesion = true;
-//            } else {
-//                escritor.println("Opcion no valida");
-//            }
-//            if (sesion) {
-//                //milton_master,Mango/hola papi-Cesar/hola menso
-//                //leer mensajes de quien y contenido
-//                while (true) {
-//
-//                    escritor.println("===Menu===\n"
-//                            + "1.Listar Usuarios\n"
-//                            + "2.Leer Mensajes\n"
-//                            + "3.Enviar Mensaje\n"
-//                            + "4.Cerrar Sesion\n");
-//                    int opcionMenu = Integer.valueOf(lector.readLine());
-//
-//                    switch (opcionMenu) {
-//                        case 1:
-//                            String Usuarios = "";
-//                            try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "r")) {
-//                                String lineaBase;
-//                                while ((lineaBase = x.readLine()) != null) {
-//                                    String[] partes = lineaBase.split(",");
-//                                    if (partes.length == 2) {
-//                                        Usuarios += partes[0].split("_")[0] + "\n"; //Usuario + psw
-//                                    }
-//                                }
-//                            }
-//                            escritor.println("lista de usuarios:\n" + Usuarios);
-//                            break;
-//
-//                        case 2:
-//                            String archivoMensajes = "";
-//                            try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "r")) {
-//                                String lineaBase;
-//                                while ((lineaBase = x.readLine()) != null) {
-//                                    String[] partes = lineaBase.split(",");
-//                                    if (partes.length == 2) {
-//                                        if (usuarioActual.equals(partes[0].split("_")[0])) {
-//                                            archivoMensajes += partes[1];
-//                                        }
-//                                    }
-//                                }
-//
-//                            }
-//                            String partes[] = archivoMensajes.split("£");
-//                            for (String x : partes) {
-//                                escritor.println("De " + x.split("/")[0].replace("$", "") + " te envia: " + x.split("/")[1].replace("£", ""));
-//                            }
-//                            escritor.println("\n");
-//                            break;
-//
-//                        case 3:
-//                            escritor.println("Ingresa El Destinatario: ");
-//                            String destino = lector.readLine();
-//                            escritor.println("Ingresa El Mensaje: ");
-//                            String mensaje = lector.readLine();
-//
-//                            try (RandomAccessFile x = new RandomAccessFile(new File("archivito.txt"), "rw")) {
-//                                String lineaBase;
-//                                int posicion = 0;
-//                                while ((lineaBase = x.readLine()) != null) {
-//                                    posicion += lineaBase.length();
-//                                    partes = lineaBase.split(",");
-//                                    if (partes.length == 2) {
-//                                        if (destino.equals(partes[0].split("_")[0])) {
-//                                            posicion += partes[1].length();
-//                                            x.seek(posicion + 1);
-//                                            x.writeBytes(mensaje + "£");
-//
-//                                            escritor.println("Mensaje Enviado Con Exito!");
-//                                        }
-//                                        //Usuario + psw
-//                                    }
-//                                }
-//                                x.close();
-//                            }
-//
-//                            break;
-//
-//                        case 4:
-//
-//                            break;
-//                        default:
-//                            throw new AssertionError();
-//                    }
-//                }
-//
-//            } else {
-//                escritor.println("Sesion no iniciada!");
-//            }
 
     }
 
