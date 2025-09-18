@@ -80,11 +80,12 @@ public class Servidor {
 
             }
             while (app && log) {
-                escritor.println("==Aplicacion de Mensajes===\n1.Listar Usuarios\n2.Leer Mensajes\n3.Borrar Mensajes\n4.Enviar Mensaje\n5.Salir");
+                escritor.println("==Aplicacion de Mensajes===\n1.Listar Contactos\n2.Leer Mensajes\n3.Borrar Mensajes\n4.Enviar Mensaje\n5.Agregar Contacto\n6.Salir");
                 int opcionApp = 0;
                 try {
                     opcionApp = Integer.valueOf(lector.readLine());
                 } catch (Exception e) {
+                    
                 }
                 String lineaBase;
                 switch (opcionApp) {
@@ -115,7 +116,11 @@ public class Servidor {
                                 }
                             }
                         }
-                        escritor.println(archivoMensajes + "\n");
+                        if (!archivoMensajes.equals("")) {
+                            escritor.println(archivoMensajes + "\n");
+                        } else {
+                            escritor.println("no tienes mensajes nuevos...\n");
+                        }
                         break;
                     case 3: //Borrar Mensajes
                         escritor.println("Opcion:\n1.Borrar Por Indice\n2.Borrar Todo\n3.Cancelar");
@@ -133,29 +138,37 @@ public class Servidor {
                             int posicion = 0;
                             msgTxt.seek(0);
                             while ((lineaBase = msgTxt.readLine()) != null) {
-                                posicion += lineaBase.length()-1;
+                                posicion += lineaBase.length() - 1;
                                 String[] partes = lineaBase.split("_");
                                 if (partes.length == 3) {
                                     if (usuarioActual.equals(partes[0])) { //solo los de usuario actual
                                         escritor.println(msgTxt.getFilePointer());
                                         indice--;
                                         escritor.println(msgTxt.getFilePointer());
-                                        if(indice == 0){
-                                            escritor.println("mensaje a eliminar: ->"+" De: " + partes[1] + ", Te Envia: " + partes[2] + "\n");
+                                        if (indice == 0) {
+                                            escritor.println("mensaje a eliminar: ->" + " De: " + partes[1] + ", Te Envia: " + partes[2]);
                                             //agregar para confirmar (opcional)
-                                            //escritor.println("Encontro: "+msgTxt.getFilePointer());
-                                            msgTxt.seek((msgTxt.getFilePointer())-(lineaBase.length()+1));
-                                            escritor.println(msgTxt.readLine());
+                                            msgTxt.seek((msgTxt.getFilePointer()) - (lineaBase.length() + 1));
+                                            msgTxt.writeBytes("#".repeat(lineaBase.length()));
                                         }
                                     }
                                 }
                             }
                         } else if (opcionBorrado.equals("2")) {
 
-                        } else if (opcionBorrado.equals("3")) {
-
-                        } else {
-
+                            msgTxt.seek(0);
+                            while ((lineaBase = msgTxt.readLine()) != null) {
+                                String[] partes = lineaBase.split("_");
+                                if (partes.length == 3) {
+                                    if (usuarioActual.equals(partes[0])) { //solo los de usuario actual
+                                        escritor.println("mensaje a eliminar: ->" + " De: " + partes[1] + ", Te Envia: " + partes[2] + "\n");
+                                        //agregar para confirmar (opcional)
+                                        msgTxt.seek((msgTxt.getFilePointer()) - (lineaBase.length() + 1));
+                                        msgTxt.writeBytes("#".repeat(lineaBase.length()));
+                                        escritor.println(msgTxt.readLine());
+                                    }
+                                }
+                            }
                         }
 
                         break;
@@ -172,6 +185,10 @@ public class Servidor {
 
                         break;
                     case 5:
+                        escritor.println("===Agregar Contacto===\nIngresa Usuario: ");
+                                                
+                        break;
+                    case 6:
                         escritor.println("Cerrando Sesion...\nHasta luego.\n");
                         app = false;
                         log = false;
@@ -317,4 +334,5 @@ public class Servidor {
 //            }
 
     }
+
 }
