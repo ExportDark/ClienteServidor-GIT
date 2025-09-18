@@ -28,6 +28,10 @@ public class Servidor {
     static String psw;
     static String lineaBase;
     static Random random;
+    static String archivoMensajes;
+    static String usrDel;
+    static String msgDel;
+    static String amigosDel;
 
     public Servidor() throws IOException {
         socketEspecialito = new ServerSocket(8080);
@@ -46,6 +50,10 @@ public class Servidor {
         app = false;
         login = false;
         random = new Random();
+        archivoMensajes = "mensajito";
+        usrDel = "NOBODY_AAAAAA#00000";
+        msgDel = "NOBODY_NOBODY_MSG";
+        amigosDel = "FFFFF#00000";
     }
 
     public static boolean buscarUsr(String usr) throws IOException {
@@ -114,7 +122,8 @@ public class Servidor {
             }
 
             switch (opcion) {
-                case 1: //login
+                case 1:
+                    //login
                     escritor.println("Ingresa tu user: ");
                     usr = lector.readLine();
                     escritor.println("Ingresa tu password: ");
@@ -138,17 +147,18 @@ public class Servidor {
                 default:
 
             }
+
             while (app && login) {
                 escritor.println("==Aplicacion de Mensajes===    #" + codigoAmigo + "\n1.Listar Amigos\n2.Leer Mensajes\n3.Enviar Mensaje\n4.Borrar Mensajes\n5.Agregar Amigos\n6.Borrar Cuenta\n7.Cerrar Sesion\n");
                 int opcionApp = 0;
                 try {
                     opcionApp = Integer.valueOf(lector.readLine());
                 } catch (Exception e) {
-
                 }
-                String lineaBase;
+                lineaBase = "";
                 switch (opcionApp) {
-                    case 1: //Listar Amigos
+                    case 1:
+                        //Listar Amigos
                         lineaBase = "";
                         String codigosAmigos = "";
                         amigosTxt.seek(0);
@@ -161,23 +171,26 @@ public class Servidor {
                                 }
                             }
                         }
-                        //traducir codigos a usernames
                         String Usuarios = "";
-                        lineaBase = "";
-                        usersTxt.seek(0);
-                        while ((lineaBase = usersTxt.readLine()) != null) {
-                            String[] partes = lineaBase.split("_");
-                            String[] codigoPartes = codigosAmigos.split("#");
-                            String archivoUser = partes[0];
-                            String archivoCodigo = partes[1].split("#")[1];
-                            if (partes.length == 2) {
-                                for (String p : codigoPartes) {
-                                    if (p.equals(archivoCodigo)) {
-                                        Usuarios += archivoUser + "\n"; //Usuario + psw
+                        if (!codigosAmigos.equals("")) {
+                            //traducir codigos a usernames
+                            lineaBase = "";
+                            usersTxt.seek(0);
+                            while ((lineaBase = usersTxt.readLine()) != null) {
+                                String[] partes = lineaBase.split("_");
+                                String[] codigoPartes = codigosAmigos.split("#");
+                                String archivoUser = partes[0];
+                                String archivoCodigo = partes[1].split("#")[1];
+                                if (partes.length == 2) {
+                                    for (String p : codigoPartes) {
+                                        if (p.equals(archivoCodigo)) {
+                                            Usuarios += archivoUser + "\n"; //Usuario + psw
+                                        }
                                     }
                                 }
                             }
                         }
+
                         if (!Usuarios.equals("")) {
                             escritor.println("lista de amigos:\n" + Usuarios);
                         } else {
@@ -186,8 +199,9 @@ public class Servidor {
 
                         break;
 
-                    case 2: //Leer mensajes
-                        String archivoMensajes = "";
+                    case 2:
+                        //Leer mensajes
+                        archivoMensajes = "";
                         lineaBase = "";
                         msgTxt.seek(0);
                         while ((lineaBase = msgTxt.readLine()) != null) {
@@ -204,7 +218,8 @@ public class Servidor {
                             escritor.println("no tienes mensajes nuevos...\n");
                         }
                         break;
-                    case 3: //Enviar Mensajes
+                    case 3:
+                        //Enviar Mensajes
                         escritor.println("Ingresa El Destinatario: ");
                         String destino = lector.readLine();
                         if (buscarUsr(destino)) {
@@ -218,7 +233,8 @@ public class Servidor {
                         }
 
                         break;
-                    case 4: //Borrar Mensajes
+                    case 4:
+                        //Borrar Mensajes
                         archivoMensajes = "";
                         lineaBase = "";
                         msgTxt.seek(0);
@@ -254,16 +270,14 @@ public class Servidor {
                                             indice--;
                                             escritor.println(msgTxt.getFilePointer());
                                             if (indice == 0) {
-                                                escritor.println("mensaje a eliminar: ->" + " De: " + partes[1] + ", Te Envia: " + partes[2]);
                                                 //agregar para confirmar (opcional)
                                                 msgTxt.seek((msgTxt.getFilePointer()) - (lineaBase.length() + 1));
-                                                msgTxt.writeBytes("*".repeat(lineaBase.length()));
+                                                msgTxt.writeBytes(msgDel);
                                             }
                                         }
                                     }
                                 }
                             } else if (opcionBorrado.equals("2")) {
-
                                 msgTxt.seek(0);
                                 while ((lineaBase = msgTxt.readLine()) != null) {
                                     String[] partes = lineaBase.split("_");
@@ -271,7 +285,7 @@ public class Servidor {
                                         if (usuarioActual.equals(partes[0])) { //solo los de usuario actual
                                             //agregar para confirmar (opcional)
                                             msgTxt.seek((msgTxt.getFilePointer()) - (lineaBase.length() + 1));
-                                            msgTxt.writeBytes("*".repeat(lineaBase.length()));
+                                            msgTxt.writeBytes(msgDel);
                                         }
                                     }
                                 }
@@ -289,7 +303,7 @@ public class Servidor {
                         if (!codigoAmigo.equals(codigoAgregar)) {
                             lineaBase = "";
                             usersTxt.seek(0);
-                            
+
                             while ((lineaBase = usersTxt.readLine()) != null) {
                                 String[] partes = lineaBase.split("#");
                                 if (partes.length == 2) {
@@ -303,7 +317,7 @@ public class Servidor {
                                     }
                                 }
                             }
-                        }else{
+                        } else {
                             escritor.println("no te puedes agregar a ti mismo...\n");
                         }
 
@@ -326,7 +340,7 @@ public class Servidor {
                                     if (usuarioActual.equals(partes[0])) { //solo los de usuario actual
                                         //agregar para confirmar (opcional)
                                         usersTxt.seek((usersTxt.getFilePointer()) - (lineaBase.length() + 1));
-                                        usersTxt.writeBytes("*".repeat(lineaBase.length()));
+                                        usersTxt.writeBytes(usrDel);
                                     }
                                 }
                             }
@@ -339,7 +353,7 @@ public class Servidor {
                                     if (usuarioActual.equals(partes[0]) || usuarioActual.equals(partes[1].split("_")[0])) { //solo los de usuario actual
                                         //agregar para confirmar (opcional)
                                         msgTxt.seek((msgTxt.getFilePointer()) - (lineaBase.length() + 1));
-                                        msgTxt.writeBytes("*".repeat(lineaBase.length()));
+                                        msgTxt.writeBytes(msgDel);
                                     }
                                 }
                             }
@@ -352,7 +366,7 @@ public class Servidor {
                                     if (codigoAmigo.equals(partes[0]) || codigoAmigo.equals(partes[1])) { //solo los de usuario actual
                                         //agregar para confirmar (opcional)
                                         amigosTxt.seek((amigosTxt.getFilePointer()) - (lineaBase.length() + 1));
-                                        amigosTxt.writeBytes("*".repeat(lineaBase.length()));
+                                        amigosTxt.writeBytes(amigosDel);
                                     }
                                 }
                             }
@@ -366,7 +380,7 @@ public class Servidor {
                         login = false;
                         break;
                     default:
-                        throw new AssertionError();
+                       
                 }
 
             }
